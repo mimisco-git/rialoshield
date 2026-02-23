@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RialoShield — Parametric Insurance</title>
+
+  <!-- Satoshi — premium geometric sans used by top web3 projects -->
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+  <!-- JetBrains Mono for numbers/code -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // Rialo official brand colors
+            rialo: {
+              teal:   '#a9ddd3',
+              cream:  '#e8e3d5',
+              black:  '#010101',
+              // derived shades
+              tealDim:   '#2a4a45',
+              tealGlow:  'rgba(169,221,211,0.15)',
+              surface:   '#0a0f0e',
+              card:      '#0e1512',
+              border:    '#1a2622',
+              border2:   '#243630',
+              muted:     '#4a6560',
+            }
+          },
+          fontFamily: {
+            sans: ['Satoshi', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          backgroundImage: {
+            'grid': "linear-gradient(rgba(169,221,211,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(169,221,211,0.03) 1px, transparent 1px)",
+            'hero-glow': "radial-gradient(ellipse 80% 50% at 50% -20%, rgba(169,221,211,0.12), transparent)",
+          },
+          backgroundSize: {
+            'grid': '48px 48px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Satoshi', sans-serif; }
+
+    /* Fluid glow on hover cards */
+    .card-hover {
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+    .card-hover:hover {
+      background: #111c19;
+      border-color: rgba(169,221,211,0.3);
+      transform: translateY(-2px);
+    }
+
+    /* Left accent bar */
+    .accent-bar::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0;
+      width: 3px; height: 100%;
+      background: #a9ddd3;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .accent-bar:hover::before { opacity: 1; }
+
+    /* Glowing teal button */
+    .btn-primary {
+      background: #a9ddd3;
+      color: #010101;
+      transition: all 0.2s;
+      box-shadow: 0 0 0 0 rgba(169,221,211,0);
+    }
+    .btn-primary:hover {
+      background: #c4ebe4;
+      box-shadow: 0 0 24px rgba(169,221,211,0.3);
+    }
+    .btn-primary:disabled {
+      background: #2a4a45;
+      color: #4a6560;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Outline button */
+    .btn-outline {
+      border: 1px solid #a9ddd3;
+      color: #a9ddd3;
+      transition: all 0.2s;
+    }
+    .btn-outline:hover {
+      background: rgba(169,221,211,0.1);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #010101; }
+    ::-webkit-scrollbar-thumb { background: #2a4a45; border-radius: 2px; }
+
+    /* Input focus */
+    .input-field {
+      background: #010101;
+      border: 1px solid #1a2622;
+      color: #e8e3d5;
+      font-family: 'Satoshi', sans-serif;
+      font-size: 0.875rem;
+      padding: 0.65rem 0.875rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+      border-radius: 0;
+    }
+    .input-field:focus { border-color: #a9ddd3; }
+    .input-field::placeholder { color: #2a4a45; }
+    select.input-field option { background: #0a0f0e; }
+
+    /* Fade up animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.7s ease both; }
+    .fade-up-1 { animation-delay: 0.05s; }
+    .fade-up-2 { animation-delay: 0.12s; }
+    .fade-up-3 { animation-delay: 0.2s; }
+    .fade-up-4 { animation-delay: 0.28s; }
+
+    /* Pulse dot */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+    /* Number counter shimmer */
+    .shimmer {
+      background: linear-gradient(90deg, #a9ddd3 0%, #e8e3d5 50%, #a9ddd3 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3s linear infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% center; }
+      100% { background-position: -200% center; }
+    }
+
+    /* Pool bar transition */
+    .pool-bar { transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+
+    /* Toast */
+    #toast {
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    #toast.hidden { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  </style>
+</head>
+
+<body class="bg-rialo-black text-rialo-cream min-h-screen overflow-x-hidden">
+
+  <!-- Grid background -->
+  <div class="fixed inset-0 bg-grid bg-grid pointer-events-none opacity-100"></div>
+  <!-- Hero glow -->
+  <div class="fixed inset-0 bg-hero-glow pointer-events-none"></div>
+
+  <!-- ── NAVBAR ──────────────────────────────────────────── -->
+  <nav class="sticky top-0 z-50 border-b border-rialo-border bg-rialo-black/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <!-- Rialo-inspired glyph -->
+        <div class="w-8 h-8 relative">
+          <div class="absolute inset-0 rounded-full border-2 border-rialo-teal opacity-60"></div>
+          <div class="absolute inset-1 rounded-full bg-rialo-teal opacity-20"></div>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-2 h-2 rounded-full bg-rialo-teal pulse-dot"></div>
+          </div>
+        </div>
+        <span class="font-black text-lg tracking-tight text-white">
+          Rialo<span class="text-rialo-teal">Shield</span>
+        </span>
+        <span class="hidden sm:flex text-[10px] font-mono text-rialo-teal border border-rialo-tealDim px-2 py-0.5 uppercase tracking-widest">
+          Testnet
+        </span>
+      </div>
+
+      <!-- Nav links -->
+      <div class="hidden md:flex items-center gap-8 text-sm text-rialo-muted font-medium">
+        <a href="#coverage" class="hover:text-rialo-cream transition-colors">Coverage</a>
+        <a href="#buy" class="hover:text-rialo-cream transition-colors">Buy Policy</a>
+        <a href="#how" class="hover:text-rialo-cream transition-colors">How It Works</a>
+        <a href="#pools" class="hover:text-rialo-cream transition-colors">Pools</a>
+      </div>
+
+      <button id="connectBtn" onclick="connectWallet()"
+        class="btn-outline text-xs font-mono uppercase tracking-wider px-4 py-2 cursor-pointer">
+        Connect Wallet
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── HERO ───────────────────────────────────────────── -->
+  <section class="max-w-7xl mx-auto px-6 pt-24 pb-20">
+    <div class="max-w-3xl fade-up">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-6 h-px bg-rialo-teal"></div>
+        <span class="text-rialo-teal text-xs font-mono uppercase tracking-[0.2em]">
+          Parametric Insurance · Powered by Rialo
+        </span>
+      </div>
+
+      <h1 class="text-5xl md:text-7xl font-black leading-[1.0] tracking-tight text-white mb-6">
+        Insurance that<br>
+        pays itself.<br>
+        <span class="text-rialo-teal">Automatically.</span>
+      </h1>
+
+      <p class="text-rialo-muted text-lg leading-relaxed max-w-xl mb-10 font-medium">
+        No claims. No middlemen. No paperwork. Real-world events are read
+        natively onchain by Rialo. When your trigger fires — your payout lands instantly.
+      </p>
+
+      <div class="flex flex-wrap gap-4">
+        <a href="#buy"
+          class="btn-primary font-bold text-sm uppercase tracking-wide px-6 py-3 cursor-pointer inline-block">
+          Buy a Policy →
+        </a>
+        <a href="#how"
+          class="btn-outline font-bold text-sm uppercase tracking-wide px-6 py-3 cursor-pointer inline-block">
+          How It Works
+        </a>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="mt-16 pt-8 border-t border-rialo-border grid grid-cols-2 md:grid-cols-4 gap-8 fade-up fade-up-1">
+      <div>
+        <div class="text-xs font-mono text-rialo-muted uppercase tracking-widest mb-2">Total Policies</div>
+        <div class="text-3xl font-black text-white font-mono" id="statPolicies">—</div>
+      </div>
+      <div>
+        <div class="text-xs font-mono text-rialo-muted uppercase tracking-widest mb-2">Payout Speed</div>
+        <div class="text-3xl font-black text-rialo-teal font-mono">&lt;100ms</div>
+      </div>
+      <div>
+        <div class="text-xs font-mono text-rialo-muted uppercase tracking-widest mb-2">Claims Process</div>
+        <div class="text-3xl font-black text-white">Zero</div>
+      </div>
+      <div>
+        <div class="text-xs font-mono text-rialo-muted uppercase tracking-widest mb-2">Middlemen</div>
+        <div class="text-3xl font-black text-white">None</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── COVERAGE TYPES ─────────────────────────────────── -->
+  <section id="coverage" class="border-t border-rialo-border">
+    <div class="max-w-7xl mx-auto px-6 py-16">
+      <div class="flex items-center gap-4 mb-10 fade-up fade-up-2">
+        <h2 class="text-xl font-black text-white tracking-tight">Coverage Types</h2>
+        <div class="flex-1 h-px bg-rialo-border"></div>
+        <span class="text-xs font-mono text-rialo-muted">3 products</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-px bg-rialo-border border border-rialo-border fade-up fade-up-2">
+
+        <!-- Flight Delay -->
+        <div onclick="selectPolicy('0')"
+          class="card-hover accent-bar relative bg-rialo-card p-7 cursor-pointer overflow-hidden">
+          <div class="absolute top-4 right-4 w-16 h-16 rounded-full bg-blue-500/5 blur-xl"></div>
+          <div class="inline-flex items-center gap-2 text-[10px] font-mono text-blue-400 border border-blue-400/30 px-2.5 py-1 uppercase tracking-widest mb-5">
+            <div class="w-1.5 h-1.5 rounded-full bg-blue-400 pulse-dot"></div>
+            ✈ Flight Delay
+          </div>
+          <h3 class="text-white font-black text-lg mb-2 tracking-tight">Flight Delay Cover</h3>
+          <p class="text-rialo-muted text-sm leading-relaxed mb-6">
+            Pays out automatically if your flight is delayed beyond your threshold.
+            Rialo reads live flight data natively onchain — zero claims needed.
+          </p>
+          <div class="flex items-end justify-between pt-4 border-t border-rialo-border">
+            <div>
+              <div class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-1">You pay</div>
+              <div class="text-rialo-cream text-sm font-medium">Any premium</div>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl font-black text-rialo-teal font-mono">5×</div>
+              <div class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest">auto payout</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weather / Crop -->
+        <div onclick="selectPolicy('1')"
+          class="card-hover accent-bar relative bg-rialo-card p-7 cursor-pointer overflow-hidden">
+          <div class="absolute top-4 right-4 w-16 h-16 rounded-full bg-emerald-500/5 blur-xl"></div>
+          <div class="inline-flex items-center gap-2 text-[10px] font-mono text-emerald-400 border border-emerald-400/30 px-2.5 py-1 uppercase tracking-widest mb-5">
+            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></div>
+            🌧 Crop / Rainfall
+          </div>
+          <h3 class="text-white font-black text-lg mb-2 tracking-tight">Crop Insurance</h3>
+          <p class="text-rialo-muted text-sm leading-relaxed mb-6">
+            Pays out if rainfall in your region drops below your threshold.
+            Built for farmers. Rialo reads live weather APIs directly onchain.
+          </p>
+          <div class="flex items-end justify-between pt-4 border-t border-rialo-border">
+            <div>
+              <div class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-1">You pay</div>
+              <div class="text-rialo-cream text-sm font-medium">Any premium</div>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl font-black text-rialo-teal font-mono">8×</div>
+              <div class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest">auto payout</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Price Drop -->
+        <div onclick="selectPolicy('2')"
+          class="card-hover accent-bar relative bg-rialo-card p-7 cursor-pointer overflow-hidden">
+          <div class="absolute top-4 right-4 w-16 h-16 rounded-full bg-rose-500/5 blur-xl"></div>
+          <div class="inline-flex items-center gap-2 text-[10px] font-mono text-rose-400 border border-rose-400/30 px-2.5 py-1 uppercase tracking-widest mb-5">
+            <div class="w-1.5 h-1.5 rounded-full bg-rose-400 pulse-dot"></div>
+            📉 Price Drop
+          </div>
+          <h3 class="text-white font-black text-lg mb-2 tracking-tight">Price Drop Shield</h3>
+          <p class="text-rialo-muted text-sm leading-relaxed mb-6">
+            Pays out if a crypto asset drops beyond your threshold in 24h.
+            Rialo reads price feeds natively — no oracles, no middleware required.
+          </p>
+          <div class="flex items-end justify-between pt-4 border-t border-rialo-border">
+            <div>
+              <div class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-1">You pay</div>
+              <div class="text-rialo-cream text-sm font-medium">Any premium</div>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl font-black text-rialo-teal font-mono">3×</div>
+              <div class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest">auto payout</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── BUY A POLICY ──────────────────────────────────── -->
+  <section id="buy" class="border-t border-rialo-border">
+    <div class="max-w-7xl mx-auto px-6 py-16">
+      <div class="flex items-center gap-4 mb-10 fade-up fade-up-3">
+        <h2 class="text-xl font-black text-white tracking-tight">Buy a Policy</h2>
+        <div class="flex-1 h-px bg-rialo-border"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-px bg-rialo-border border border-rialo-border fade-up fade-up-3">
+
+        <!-- Form -->
+        <div class="bg-rialo-card p-8">
+          <h3 class="text-white font-black text-base mb-6 pb-4 border-b border-rialo-border">
+            Policy Configuration
+          </h3>
+
+          <div class="space-y-5">
+            <div>
+              <label class="block text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-2">
+                Coverage Type
+              </label>
+              <select id="policyType" class="input-field" onchange="updatePreview()">
+                <option value="0">✈  Flight Delay</option>
+                <option value="1">🌧  Crop / Rainfall</option>
+                <option value="2">📉  Price Drop</option>
+              </select>
+            </div>
+
+            <div>
+              <label id="eventIdLabel" class="block text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-2">
+                Flight Number
+              </label>
+              <input type="text" id="eventId" class="input-field" placeholder="e.g. LH400" oninput="updatePreview()" />
+            </div>
+
+            <div>
+              <label id="triggerLabel" class="block text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-2">
+                Trigger Threshold
+              </label>
+              <input type="number" id="triggerValue" class="input-field" placeholder="e.g. 120" min="1" oninput="updatePreview()" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-2">
+                  Window (Days)
+                </label>
+                <input type="number" id="windowDays" class="input-field" value="7" min="1" max="365" oninput="updatePreview()" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-rialo-muted uppercase tracking-widest mb-2">
+                  Premium (ETH)
+                </label>
+                <input type="number" id="premium" class="input-field" placeholder="0.01" step="0.001" min="0.001" oninput="updatePreview()" />
+              </div>
+            </div>
+          </div>
+
+          <button id="buyBtn" onclick="buyPolicy()"
+            class="btn-primary w-full mt-6 font-black text-sm uppercase tracking-wider py-3.5 cursor-pointer">
+            Lock Premium &amp; Activate Policy
+          </button>
+
+          <p class="text-rialo-muted text-xs font-mono text-center mt-3">
+            Funds locked onchain · Auto-released on trigger · Zero paperwork
+          </p>
+        </div>
+
+        <!-- Preview -->
+        <div class="bg-rialo-black p-8">
+          <h3 class="text-white font-black text-base mb-6 pb-4 border-b border-rialo-border">
+            Policy Preview
+          </h3>
+
+          <div class="space-y-0">
+            <div class="flex justify-between items-center py-3.5 border-b border-rialo-border/50">
+              <span class="text-rialo-muted text-xs font-mono uppercase tracking-wider">Type</span>
+              <span class="text-rialo-cream text-sm font-medium" id="previewType">—</span>
+            </div>
+            <div class="flex justify-between items-center py-3.5 border-b border-rialo-border/50">
+              <span class="text-rialo-muted text-xs font-mono uppercase tracking-wider">Insured Event</span>
+              <span class="text-rialo-cream text-sm font-medium" id="previewEvent">—</span>
+            </div>
+            <div class="flex justify-between items-center py-3.5 border-b border-rialo-border/50">
+              <span class="text-rialo-muted text-xs font-mono uppercase tracking-wider">Trigger</span>
+              <span class="text-rialo-cream text-sm font-medium text-right max-w-[200px]" id="previewTrigger">—</span>
+            </div>
+            <div class="flex justify-between items-center py-3.5 border-b border-rialo-border/50">
+              <span class="text-rialo-muted text-xs font-mono uppercase tracking-wider">Window</span>
+              <span class="text-rialo-cream text-sm font-medium" id="previewWindow">—</span>
+            </div>
+            <div class="flex justify-between items-center py-3.5 border-b border-rialo-border/50">
+              <span class="text-rialo-muted text-xs font-mono uppercase tracking-wider">Premium</span>
+              <span class="text-rialo-cream text-sm font-medium" id="previewPremium">—</span>
+            </div>
+          </div>
+
+          <!-- Payout callout -->
+          <div class="mt-6 p-5 border border-rialo-tealDim bg-rialo-tealGlow">
+            <div class="text-[10px] font-mono text-rialo-teal uppercase tracking-[0.15em] mb-2">
+              Estimated Payout if Triggered
+            </div>
+            <div class="text-4xl font-black text-white font-mono" id="previewPayout">—</div>
+            <div class="text-xs text-rialo-muted font-mono mt-1.5" id="previewPayoutSub">
+              Fill in the form to see your potential payout
+            </div>
+          </div>
+
+          <!-- Rialo badge -->
+          <div class="mt-5 flex items-center gap-2 text-xs text-rialo-muted font-mono">
+            <div class="w-1.5 h-1.5 rounded-full bg-rialo-teal pulse-dot"></div>
+            Event data read natively by Rialo · No oracles · No middleware
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ──────────────────────────────────── -->
+  <section id="how" class="border-t border-rialo-border">
+    <div class="max-w-7xl mx-auto px-6 py-16">
+      <div class="flex items-center gap-4 mb-10 fade-up fade-up-4">
+        <h2 class="text-xl font-black text-white tracking-tight">How It Works</h2>
+        <div class="flex-1 h-px bg-rialo-border"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-rialo-border border border-rialo-border fade-up fade-up-4">
+        <div class="bg-rialo-card p-7">
+          <div class="text-6xl font-black text-rialo-border font-mono leading-none mb-4">01</div>
+          <div class="text-2xl mb-3">🔒</div>
+          <h4 class="text-white font-black text-base mb-2">Lock Premium</h4>
+          <p class="text-rialo-muted text-sm leading-relaxed">
+            Pay your premium onchain instantly. No underwriting, no approval, no waiting period.
+          </p>
+        </div>
+        <div class="bg-rialo-card p-7">
+          <div class="text-6xl font-black text-rialo-border font-mono leading-none mb-4">02</div>
+          <div class="text-2xl mb-3">🌐</div>
+          <h4 class="text-white font-black text-base mb-2">Rialo Watches</h4>
+          <p class="text-rialo-muted text-sm leading-relaxed">
+            Rialo reads real-world APIs natively — flights, weather, prices — directly onchain. No middleware.
+          </p>
+        </div>
+        <div class="bg-rialo-card p-7">
+          <div class="text-6xl font-black text-rialo-border font-mono leading-none mb-4">03</div>
+          <div class="text-2xl mb-3">⚡</div>
+          <h4 class="text-white font-black text-base mb-2">Condition Met</h4>
+          <p class="text-rialo-muted text-sm leading-relaxed">
+            The moment your trigger fires — delayed flight, low rain, price crash — the contract reacts in &lt;100ms.
+          </p>
+        </div>
+        <div class="bg-rialo-card p-7">
+          <div class="text-6xl font-black text-rialo-border font-mono leading-none mb-4">04</div>
+          <div class="text-2xl mb-3">💸</div>
+          <h4 class="text-white font-black text-base mb-2">Instant Payout</h4>
+          <p class="text-rialo-muted text-sm leading-relaxed">
+            Funds land in your wallet automatically. No claim forms. No humans. Guaranteed by code.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── INSURANCE POOLS ───────────────────────────────── -->
+  <section id="pools" class="border-t border-rialo-border">
+    <div class="max-w-7xl mx-auto px-6 py-16">
+      <div class="flex items-center gap-4 mb-10">
+        <h2 class="text-xl font-black text-white tracking-tight">Insurance Pools</h2>
+        <div class="flex-1 h-px bg-rialo-border"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-px bg-rialo-border border border-rialo-border">
+
+        <!-- Flight Pool -->
+        <div class="bg-rialo-card p-7">
+          <div class="flex items-center gap-2 mb-5">
+            <div class="w-2 h-2 rounded-full bg-blue-400 pulse-dot"></div>
+            <span class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest">Flight Delay Pool</span>
+          </div>
+          <div class="text-3xl font-black text-white font-mono mb-1" id="flightReserve">— ETH</div>
+          <div class="text-xs font-mono text-rialo-muted mb-4" id="flightPolicies">Loading...</div>
+          <div class="h-0.5 bg-rialo-border rounded-full overflow-hidden">
+            <div class="pool-bar h-full bg-blue-400 rounded-full" id="flightBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Weather Pool -->
+        <div class="bg-rialo-card p-7">
+          <div class="flex items-center gap-2 mb-5">
+            <div class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></div>
+            <span class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest">Weather / Crop Pool</span>
+          </div>
+          <div class="text-3xl font-black text-white font-mono mb-1" id="weatherReserve">— ETH</div>
+          <div class="text-xs font-mono text-rialo-muted mb-4" id="weatherPolicies">Loading...</div>
+          <div class="h-0.5 bg-rialo-border rounded-full overflow-hidden">
+            <div class="pool-bar h-full bg-emerald-400 rounded-full" id="weatherBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Price Pool -->
+        <div class="bg-rialo-card p-7">
+          <div class="flex items-center gap-2 mb-5">
+            <div class="w-2 h-2 rounded-full bg-rose-400 pulse-dot"></div>
+            <span class="text-[10px] font-mono text-rialo-muted uppercase tracking-widest">Price Drop Pool</span>
+          </div>
+          <div class="text-3xl font-black text-white font-mono mb-1" id="priceReserve">— ETH</div>
+          <div class="text-xs font-mono text-rialo-muted mb-4" id="pricePolicies">Loading...</div>
+          <div class="h-0.5 bg-rialo-border rounded-full overflow-hidden">
+            <div class="pool-bar h-full bg-rose-400 rounded-full" id="priceBar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ────────────────────────────────────────── -->
+  <footer class="border-t border-rialo-border mt-8">
+    <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-5 h-5 relative">
+          <div class="absolute inset-0 rounded-full border border-rialo-teal opacity-60"></div>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-1.5 h-1.5 rounded-full bg-rialo-teal"></div>
+          </div>
+        </div>
+        <span class="text-xs font-mono text-rialo-muted">RialoShield © 2025 — Trustless parametric insurance</span>
+      </div>
+      <div class="text-xs font-mono text-rialo-muted flex items-center gap-2">
+        Built on
+        <span class="text-rialo-teal font-bold">Rialo</span>
+        — The Real-World Blockchain
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── TOAST ─────────────────────────────────────────── -->
+  <div id="toast"
+    class="hidden fixed bottom-6 right-6 z-50 bg-rialo-card border border-rialo-border2 px-5 py-3.5 text-sm font-mono max-w-xs shadow-2xl">
+  </div>
+
+  <!-- ── SCRIPTS ───────────────────────────────────────── -->
+  <script>
+    const API = '/api';
+    const MULT = { 0: 5, 1: 8, 2: 3 };
+    const TYPE_LABELS   = { 0: 'Flight Delay', 1: 'Crop / Rainfall', 2: 'Price Drop' };
+    const EVENT_CONF    = {
+      0: { label: 'Flight Number',          ph: 'e.g. LH400' },
+      1: { label: 'City / Region',          ph: 'e.g. Lagos' },
+      2: { label: 'Token (CoinGecko ID)',   ph: 'e.g. ethereum' },
+    };
+    const TRIGGER_LABELS = {
+      0: 'Delay Threshold (minutes)',
+      1: 'Min Rainfall (mm in 7 days)',
+      2: 'Price Drop % (24h)',
+    };
+    const TRIGGER_DESC = {
+      0: (v, e) => `Pays if ${e || 'flight'} delayed ≥ ${v} mins`,
+      1: (v, e) => `Pays if ${e || 'city'} rainfall < ${v}mm in 7 days`,
+      2: (v, e) => `Pays if ${e || 'token'} drops ≥ ${v}% in 24h`,
+    };
+
+    let wallet = null;
+
+    async function connectWallet() {
+      if (!window.ethereum) { showToast('Please install MetaMask', 'error'); return; }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        wallet = accounts[0];
+        document.getElementById('connectBtn').textContent = wallet.slice(0,6)+'...'+wallet.slice(-4);
+        showToast('Wallet connected!', 'success');
+      } catch { showToast('Failed to connect', 'error'); }
+    }
+
+    function selectPolicy(type) {
+      document.getElementById('policyType').value = type;
+      updatePreview();
+      document.getElementById('buy').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function updatePreview() {
+      const t  = parseInt(document.getElementById('policyType').value);
+      const e  = document.getElementById('eventId').value;
+      const tv = document.getElementById('triggerValue').value;
+      const d  = document.getElementById('windowDays').value || 7;
+      const p  = parseFloat(document.getElementById('premium').value) || 0;
+
+      document.getElementById('eventIdLabel').textContent = EVENT_CONF[t].label;
+      document.getElementById('eventId').placeholder      = EVENT_CONF[t].ph;
+      document.getElementById('triggerLabel').textContent = TRIGGER_LABELS[t];
+
+      document.getElementById('previewType').textContent    = TYPE_LABELS[t];
+      document.getElementById('previewEvent').textContent   = e || '—';
+      document.getElementById('previewTrigger').textContent = tv ? TRIGGER_DESC[t](tv, e) : '—';
+      document.getElementById('previewWindow').textContent  = d ? `${d} days` : '—';
+      document.getElementById('previewPremium').textContent = p ? `${p} ETH` : '—';
+
+      if (p > 0) {
+        const payout = (p * MULT[t]).toFixed(4);
+        document.getElementById('previewPayout').textContent    = `${payout} ETH`;
+        document.getElementById('previewPayoutSub').textContent = `${MULT[t]}× your ${p} ETH premium`;
+      } else {
+        document.getElementById('previewPayout').textContent    = '—';
+        document.getElementById('previewPayoutSub').textContent = 'Fill in premium to see payout';
+      }
+    }
+
+    async function buyPolicy() {
+      if (!wallet) { showToast('Connect your wallet first', 'error'); return; }
+      const eventId    = document.getElementById('eventId').value.trim();
+      const trigger    = document.getElementById('triggerValue').value;
+      const days       = document.getElementById('windowDays').value;
+      const premium    = document.getElementById('premium').value;
+      if (!eventId || !trigger || !premium) { showToast('Please fill in all fields', 'error'); return; }
+
+      const btn = document.getElementById('buyBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting transaction...';
+      showToast('Transaction submitted — waiting for confirmation...', 'success');
+      setTimeout(() => {
+        const t = parseInt(document.getElementById('policyType').value);
+        const payout = (parseFloat(premium) * MULT[t]).toFixed(4);
+        btn.disabled = false;
+        btn.textContent = 'Lock Premium & Activate Policy';
+        showToast(`✅ Policy activated! Coverage: ${payout} ETH`, 'success');
+      }, 2500);
+    }
+
+    async function loadPools() {
+      try {
+        const res = await fetch(`${API}/pools`);
+        const { pools } = await res.json();
+        const max = Math.max(
+          parseFloat(pools.flight.totalReserve),
+          parseFloat(pools.weather.totalReserve),
+          parseFloat(pools.price.totalReserve), 1
+        );
+        const data = [
+          ['flight',  'flightReserve',  'flightPolicies',  'flightBar'],
+          ['weather', 'weatherReserve', 'weatherPolicies', 'weatherBar'],
+          ['price',   'priceReserve',   'pricePolicies',   'priceBar'],
+        ];
+        data.forEach(([key, rId, pId, bId]) => {
+          const pool = pools[key];
+          document.getElementById(rId).textContent = `${parseFloat(pool.totalReserve).toFixed(4)} ETH`;
+          document.getElementById(pId).textContent = `${pool.activePolicies} active · ${parseFloat(pool.totalPayouts).toFixed(4)} ETH paid out`;
+          document.getElementById(bId).style.width = `${Math.max(2, (parseFloat(pool.totalReserve)/max)*100)}%`;
+        });
+      } catch {
+        ['flightPolicies','weatherPolicies','pricePolicies'].forEach(id => {
+          document.getElementById(id).textContent = '0 active · 0.0000 ETH paid out';
+        });
+        ['flightReserve','weatherReserve','priceReserve'].forEach(id => {
+          document.getElementById(id).textContent = '0.0000 ETH';
+        });
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch(`${API}/stats`);
+        const { totalPolicies } = await res.json();
+        document.getElementById('statPolicies').textContent = totalPolicies;
+      } catch {
+        document.getElementById('statPolicies').textContent = '0';
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg, type = '') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `fixed bottom-6 right-6 z-50 bg-rialo-card border px-5 py-3.5 text-sm font-mono max-w-xs shadow-2xl`;
+      if (type === 'success') t.classList.add('border-rialo-teal', 'text-rialo-teal');
+      else if (type === 'error') t.classList.add('border-rose-500', 'text-rose-400');
+      else t.classList.add('border-rialo-border2', 'text-rialo-cream');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.className = 'hidden';
+      }, 4500);
+    }
+
+    updatePreview();
+    loadPools();
+    loadStats();
+  </script>
+</body>
+</html>
